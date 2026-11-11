@@ -1,0 +1,41 @@
+# Lupa para Android
+
+Aplicación Android minimalista de lupa con interfaz oscura. No contiene publicidad, analítica, cuentas, compras, suscripciones ni permisos de Internet.
+
+## Funciones
+
+- Vista de cámara trasera en tiempo real.
+- Zoom mediante deslizador y gesto de pellizco.
+- Enfoque tocando la zona que se quiere leer.
+- Linterna (si el teléfono dispone de flash).
+- Congelar y reanudar la imagen.
+- Guardar fotografías en `Imágenes/Lupa`.
+- Mantiene la pantalla encendida mientras se usa.
+
+## Requisitos
+
+- Android Studio (versión reciente).
+- JDK 17.
+- Android SDK Platform 35 instalado desde el SDK Manager.
+- Conexión a Internet durante la primera sincronización para descargar Gradle y dependencias.
+
+## Abrir y compilar
+
+1. Descomprime el ZIP.
+2. Abre Android Studio y selecciona **Open**; elige la carpeta `LupaAndroid`.
+3. Acepta la sincronización de Gradle e instala Android SDK 35 si Android Studio lo solicita.
+4. Conecta el móvil y pulsa **Run**, o selecciona **Build > Build Bundle(s) / APK(s) > Build APK(s)**.
+5. Android Studio generará el APK de depuración en `app/build/outputs/apk/debug/app-debug.apk`.
+
+El proyecto usa CameraX. La primera compilación necesita descargar las dependencias de Google Maven y Maven Central.
+
+## Privacidad
+
+El manifiesto solo solicita el permiso de cámara. No declara permiso de Internet ni permisos de almacenamiento generales. Las fotos se guardan únicamente cuando se pulsa Guardar.
+
+## Identificador
+
+- Nombre: Lupa
+- Paquete: `es.rsegura.lupa`
+- Versión: 1.0.0
+- Android mínimo: 6.0 (API 23)
