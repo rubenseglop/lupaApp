@@ -1,53 +1,41 @@
-# Lupa para Android
+# Lupa
 
-Aplicación Android minimalista de lupa con interfaz oscura. No contiene publicidad, analítica, cuentas, compras ni suscripciones. Solo usa Internet para comprobar actualizaciones oficiales en GitHub.
+Aplicación Android minimalista para utilizar la cámara del teléfono como lupa digital. Interfaz oscura, sin publicidad, cuentas, compras ni suscripciones.
 
 ## Funciones
-
-- Vista de cámara trasera en tiempo real.
+- Imagen en directo de la cámara trasera.
 - Zoom mediante deslizador y gesto de pellizco.
-- Enfoque tocando la zona que se quiere leer.
-- Linterna (si el teléfono dispone de flash).
+- Enfoque tocando la zona que se quiere observar.
+- Linterna si el teléfono dispone de flash.
 - Congelar y reanudar la imagen.
-- Guardar fotografías en `Imágenes/Lupa`.
-- Mantiene la pantalla encendida mientras se usa.
+- Guardar fotografías en la carpeta de imágenes de Lupa.
+- Mantener la pantalla encendida mientras se utiliza.
+- Comprobación de nuevas versiones en GitHub Releases.
 
 ## Requisitos
-
-- Android Studio (versión reciente).
-- JDK 17.
-- Android SDK Platform 35 instalado desde el SDK Manager.
-- Conexión a Internet durante la primera sincronización para descargar Gradle y dependencias.
-
-## Abrir y compilar
-
-1. Descomprime el ZIP.
-2. Abre Android Studio y selecciona **Open**; elige la carpeta `LupaAndroid`.
-3. Acepta la sincronización de Gradle e instala Android SDK 35 si Android Studio lo solicita.
-4. Conecta el móvil y pulsa **Run**, o selecciona **Build > Build Bundle(s) / APK(s) > Build APK(s)**.
-5. Android Studio generará el APK de depuración en `app/build/outputs/apk/debug/app-debug.apk`.
-
-El proyecto usa CameraX. La primera compilación necesita descargar las dependencias de Google Maven y Maven Central.
+- Android 8.0 (API 26) o posterior.
+- Cámara trasera.
+- Flash para utilizar la linterna (opcional).
 
 ## Privacidad
+La cámara se utiliza para mostrar la imagen en directo y guardar una fotografía cuando el usuario lo solicita. No se necesita una cuenta. Internet se utiliza para consultar las versiones publicadas en GitHub.
 
-El manifiesto solicita cámara, acceso a Internet para consultar actualizaciones y permiso para iniciar el instalador de paquetes. No solicita permisos generales de almacenamiento. Las fotos se guardan únicamente cuando se pulsa Guardar.
-
-## Identificador
-
-- Nombre: Lupa
-- Paquete: `es.rsegura.lupa`
-- Versión: 1.0.1
-- Android mínimo: 8.0 (API 26)
-
+## Descargar
+Versión estable: **1.0.2**. [Descargar desde GitHub Releases](https://github.com/rubenseglop/lupaApp/releases).
 
 ## Actualizaciones
+Al abrir la aplicación se comprueba si existe una versión estable posterior en GitHub Releases. Si la hay, se ofrece descargar el APK y abrir el instalador de Android. La instalación siempre requiere confirmación del usuario.
 
-La aplicación comprueba al abrir si existe una versión estable más reciente en las GitHub Releases del proyecto. Si encuentra una actualización, permite descargar el APK y abrir el instalador de Android. La instalación siempre requiere la confirmación del usuario.
+GitHub Actions compila, firma y publica las versiones. Incrementa versionCode y versionName en app/build.gradle.kts para cada lanzamiento.
 
-Cada push a `main` compila el APK y publica o actualiza automáticamente la GitHub Release correspondiente a `versionName`.
+## Firma de publicación
+Lupa utiliza el certificado maestro común de las nueve aplicaciones Android. La clave privada se guarda en GitHub Actions Secrets, no en el repositorio. Secretos requeridos: SIGNING_KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS y KEY_PASSWORD. Mantén una copia de seguridad segura del keystore maestro para que futuras versiones puedan actualizar las instalaciones existentes.
 
+## Compilar
+Con JDK 17, Android SDK y Gradle:
 
-### Firma de las versiones publicadas
+~~~bash
+gradle :app:assembleDebug
+~~~
 
-Las Releases oficiales se firman con una clave persistente almacenada en GitHub Actions Secrets. Sin esa clave, el workflow solo genera un APK de depuración y no publica una Release, para evitar APKs que no puedan actualizarse de forma fiable.
+APK de depuración: app/build/outputs/apk/debug/app-debug.apk.
