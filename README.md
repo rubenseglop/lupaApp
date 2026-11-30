@@ -1,6 +1,6 @@
 # Lupa para Android
 
-Aplicación Android minimalista de lupa con interfaz oscura. No contiene publicidad, analítica, cuentas, compras, suscripciones ni permisos de Internet.
+Aplicación Android minimalista de lupa con interfaz oscura. No contiene publicidad, analítica, cuentas, compras ni suscripciones. Solo usa Internet para comprobar actualizaciones oficiales en GitHub.
 
 ## Funciones
 
@@ -31,7 +31,7 @@ El proyecto usa CameraX. La primera compilación necesita descargar las dependen
 
 ## Privacidad
 
-El manifiesto solo solicita el permiso de cámara. No declara permiso de Internet ni permisos de almacenamiento generales. Las fotos se guardan únicamente cuando se pulsa Guardar.
+El manifiesto solicita cámara, acceso a Internet para consultar actualizaciones y permiso para iniciar el instalador de paquetes. No solicita permisos generales de almacenamiento. Las fotos se guardan únicamente cuando se pulsa Guardar.
 
 ## Identificador
 
