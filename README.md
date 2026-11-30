@@ -37,5 +37,12 @@ El manifiesto solo solicita el permiso de cámara. No declara permiso de Interne
 
 - Nombre: Lupa
 - Paquete: `es.rsegura.lupa`
-- Versión: 1.0.0
-- Android mínimo: 6.0 (API 23)
+- Versión: 1.0.1
+- Android mínimo: 8.0 (API 26)
+
+
+## Actualizaciones
+
+La aplicación comprueba al abrir si existe una versión estable más reciente en las GitHub Releases del proyecto. Si encuentra una actualización, permite descargar el APK y abrir el instalador de Android. La instalación siempre requiere la confirmación del usuario.
+
+Cada push a `main` compila el APK y publica o actualiza automáticamente la GitHub Release correspondiente a `versionName`.
