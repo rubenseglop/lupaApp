@@ -1,11 +1,16 @@
 package es.rsegura.lupa
 
+import android.app.DownloadManager
+import android.content.BroadcastReceiver
+import android.content.Intent
+import android.content.IntentFilter
 import android.Manifest
 import android.content.ContentValues
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
+import android.net.Uri
 import android.os.Bundle
 import android.provider.MediaStore
 import android.view.Gravity
@@ -20,6 +25,7 @@ import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
@@ -57,6 +63,26 @@ class MainActivity : AppCompatActivity() {
     private var torchOn = false
     private var maxZoom = 1f
     private var currentZoom = 1f
+    private var updateDownloadId = -1L
+    private var receiverRegistered = false
+
+    private val updateDownloadReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: android.content.Context, intent: Intent) {
+            if (intent.action != DownloadManager.ACTION_DOWNLOAD_COMPLETE) return
+            val completedId = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L)
+            if (completedId != updateDownloadId) return
+            val uri = (getSystemService(DOWNLOAD_SERVICE) as DownloadManager).getUriForDownloadedFile(completedId)
+            if (uri != null) {
+                val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                    setDataAndType(uri, "application/vnd.android.package-archive")
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                startActivity(installIntent)
+            } else {
+                showMessage("No se pudo abrir el instalador. Revisa las descargas.")
+            }
+        }
+    }
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -70,6 +96,25 @@ class MainActivity : AppCompatActivity() {
         cameraExecutor = Executors.newSingleThreadExecutor()
         buildInterface()
         if (hasCameraPermission()) startCamera() else permissionLauncher.launch(Manifest.permission.CAMERA)
+        ContextCompat.registerReceiver(this, updateDownloadReceiver, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE), ContextCompat.RECEIVER_NOT_EXPORTED)
+        receiverRegistered = true
+        checkForUpdates()
+    }
+
+    private fun checkForUpdates() {
+        AppUpdateManager.checkForUpdate(this) { update ->
+            if (update != null && !isFinishing && !isDestroyed) {
+                AlertDialog.Builder(this)
+                    .setTitle("Nueva versión disponible")
+                    .setMessage("Lupa ${update.versionName} está disponible. ¿Quieres descargarla?")
+                    .setPositiveButton("Descargar") { _, _ ->
+                        updateDownloadId = AppUpdateManager.download(this, update)
+                        showMessage("Descargando actualización. Recibirás una notificación al terminar.")
+                    }
+                    .setNegativeButton("Más tarde", null)
+                    .show()
+            }
+        }
     }
 
     private fun buildInterface() {
@@ -328,6 +373,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        if (receiverRegistered) unregisterReceiver(updateDownloadReceiver)
         cameraExecutor.shutdown()
     }
 }
