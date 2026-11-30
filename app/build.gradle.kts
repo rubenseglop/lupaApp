@@ -4,7 +4,20 @@ plugins {
 }
 
 android {
-    namespace = "es.rsegura.lupa"
+    
+    signingConfigs {
+        create("masterRelease") {
+            val keystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
+            if (!keystorePath.isNullOrBlank()) {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS")
+                keyPassword = System.getenv("KEY_PASSWORD")
+                storeType = "PKCS12"
+            }
+        }
+    }
+namespace = "es.rsegura.lupa"
     compileSdk = 35
 
     defaultConfig {
@@ -30,7 +43,11 @@ android {
     buildTypes {
         getByName("release") {
             signingConfig = signingConfigs.getByName("release")
+        release {
+            signingConfig = signingConfigs.getByName("masterRelease")
+            isMinifyEnabled = false
         }
+    }
     }
 
     buildFeatures { buildConfig = true }
