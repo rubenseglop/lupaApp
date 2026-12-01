@@ -20,6 +20,9 @@ import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ProgressBar
+import android.os.Handler
+import android.os.Looper
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
@@ -64,6 +67,11 @@ class MainActivity : AppCompatActivity() {
     private var currentZoom = 1f
     private var updateDownloadId = -1L
     private var receiverRegistered = false
+    private val updateProgressHandler = Handler(Looper.getMainLooper())
+    private var updateProgressDialog: AlertDialog? = null
+    private var updateProgressBar: ProgressBar? = null
+    private var updateProgressText: TextView? = null
+    private var updateProgressRunnable: Runnable? = null
 
     private val updateDownloadReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: android.content.Context, intent: Intent) {
@@ -71,6 +79,7 @@ class MainActivity : AppCompatActivity() {
             val completedId = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L)
             if (completedId != updateDownloadId) return
             val uri = (getSystemService(DOWNLOAD_SERVICE) as DownloadManager).getUriForDownloadedFile(completedId)
+            stopUpdateProgress()
             if (uri != null) {
                 val installIntent = Intent(Intent.ACTION_VIEW).apply {
                     setDataAndType(uri, "application/vnd.android.package-archive")
@@ -108,12 +117,75 @@ class MainActivity : AppCompatActivity() {
                     .setMessage("Lupa ${update.versionName} está disponible. ¿Quieres descargarla?")
                     .setPositiveButton("Descargar") { _, _ ->
                         updateDownloadId = AppUpdateManager.download(this, update)
-                        showMessage("Descargando actualización. Recibirás una notificación al terminar.")
+                        showUpdateProgress()
                     }
                     .setNegativeButton("Más tarde", null)
                     .show()
             }
         }
+    }
+
+    private fun showUpdateProgress() {
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(24), dp(12), dp(24), dp(8))
+        }
+        updateProgressText = TextView(this).apply {
+            text = "Conectando con GitHub…"
+            textSize = 14f
+            setTextColor(0xFF20242A.toInt())
+        }
+        updateProgressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100
+            isIndeterminate = true
+        }
+        content.addView(updateProgressText)
+        content.addView(updateProgressBar, LinearLayout.LayoutParams(-1, dp(18)).apply { topMargin = dp(12) })
+        updateProgressDialog = AlertDialog.Builder(this)
+            .setTitle("Descargando actualización")
+            .setView(content)
+            .setNegativeButton("Ocultar", null)
+            .create()
+        updateProgressDialog?.show()
+
+        val poll = object : Runnable {
+            override fun run() {
+                if (updateDownloadId < 0L || isFinishing || isDestroyed) return
+                val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+                val cursor = manager.query(DownloadManager.Query().setFilterById(updateDownloadId))
+                cursor.use {
+                    if (it.moveToFirst()) {
+                        val downloaded = it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
+                        val total = it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
+                        val status = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
+                        if (total > 0L) {
+                            updateProgressBar?.isIndeterminate = false
+                            updateProgressBar?.progress = (downloaded * 100L / total).toInt().coerceIn(0, 100)
+                            updateProgressText?.text = "${(downloaded * 100L / total).toInt()} % · ${"%.1f".format(downloaded / 1048576f)} / ${"%.1f".format(total / 1048576f)} MB"
+                        } else {
+                            updateProgressText?.text = "Descargando APK…"
+                        }
+                        if (status == DownloadManager.STATUS_FAILED) {
+                            stopUpdateProgress()
+                            showMessage("No se pudo descargar la actualización.")
+                            return
+                        }
+                    }
+                }
+                updateProgressHandler.postDelayed(this, 300)
+            }
+        }
+        updateProgressRunnable = poll
+        updateProgressHandler.post(poll)
+    }
+
+    private fun stopUpdateProgress() {
+        updateProgressRunnable?.let { updateProgressHandler.removeCallbacks(it) }
+        updateProgressRunnable = null
+        updateProgressDialog?.dismiss()
+        updateProgressDialog = null
+        updateProgressBar = null
+        updateProgressText = null
     }
 
     private fun buildInterface() {
@@ -373,6 +445,7 @@ class MainActivity : AppCompatActivity() {
     override fun onDestroy() {
         super.onDestroy()
         if (receiverRegistered) unregisterReceiver(updateDownloadReceiver)
+        stopUpdateProgress()
         cameraExecutor.shutdown()
     }
 }
