@@ -57,6 +57,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var flashButton: TextView
     private lateinit var freezeButton: TextView
     private lateinit var captureButton: TextView
+    private lateinit var contrastButton: TextView
+    private var highContrast = false
     private lateinit var cameraExecutor: ExecutorService
     private var camera: Camera? = null
     private var imageCapture: ImageCapture? = null
@@ -269,12 +271,15 @@ class MainActivity : AppCompatActivity() {
         flashButton = makeButton("ϟ", "Luz")
         freezeButton = makeButton("Ⅱ", "Congelar")
         captureButton = makeButton("◎", "Guardar")
+        contrastButton = makeButton("◐", "Contraste")
+        contrastButton.setOnClickListener { toggleContrast() }
         flashButton.setOnClickListener { toggleTorch() }
         freezeButton.setOnClickListener { toggleFreeze() }
         captureButton.setOnClickListener { saveImage() }
         buttons.addView(flashButton, buttonParams())
         buttons.addView(freezeButton, buttonParams())
         buttons.addView(captureButton, buttonParams())
+        buttons.addView(contrastButton, buttonParams())
         controls.addView(buttons)
 
         val hint = TextView(this).apply {
@@ -355,6 +360,9 @@ class MainActivity : AppCompatActivity() {
         if (isFrozen) {
             isFrozen = false
             frozenImage.setImageDrawable(null)
+            frozenImage.clearColorFilter()
+            highContrast = false
+            contrastButton.alpha = 1f
             frozenImage.visibility = View.GONE
             freezeButton.text = "Ⅱ\nCongelar"
             zoomBar.isEnabled = true
@@ -380,6 +388,29 @@ class MainActivity : AppCompatActivity() {
             }
             override fun onError(exception: ImageCaptureException) { runOnUiThread { showMessage("No se pudo congelar la imagen") } }
         })
+    }
+
+    private fun toggleContrast() {
+        if (!isFrozen) {
+            showMessage("Primero congela la imagen para aplicar el filtro de lectura")
+            return
+        }
+        highContrast = !highContrast
+        if (highContrast) {
+            val matrix = android.graphics.ColorMatrix(floatArrayOf(
+                1.8f, 0f, 0f, 0f, -80f,
+                0f, 1.8f, 0f, 0f, -80f,
+                0f, 0f, 1.8f, 0f, -80f,
+                0f, 0f, 0f, 1f, 0f
+            ))
+            frozenImage.colorFilter = android.graphics.ColorMatrixColorFilter(matrix)
+            contrastButton.alpha = 0.55f
+            showMessage("Alto contraste activado · solo vista previa")
+        } else {
+            frozenImage.clearColorFilter()
+            contrastButton.alpha = 1f
+            showMessage("Contraste normal restaurado")
+        }
     }
 
     private fun saveImage() {
