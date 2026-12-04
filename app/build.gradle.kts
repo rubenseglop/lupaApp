@@ -29,7 +29,11 @@ namespace = "es.rsegura.lupa"
     }
 
     buildTypes {
-        getByName("release") {
+        debug {
+            applicationIdSuffix = ".beta"
+            versionNameSuffix = "-beta"
+        }
+getByName("release") {
             signingConfig = signingConfigs.getByName("masterRelease")
             isMinifyEnabled = false
         }
