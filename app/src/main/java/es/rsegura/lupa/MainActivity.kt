@@ -26,6 +26,11 @@ import android.os.Looper
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
+import android.widget.ImageView
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.EncodeHintType
+import com.google.zxing.MultiFormatWriter
+import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -212,6 +217,18 @@ class MainActivity : AppCompatActivity() {
         }
         header.addView(title)
         header.addView(subtitle)
+        val shareButton = TextView(this).apply {
+            text = "▦ QR"
+            textSize = 13f
+            setTextColor(0xFFFFFFFF.toInt())
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0xFF252B34.toInt())
+                cornerRadius = dp(12).toFloat()
+            }
+            setOnClickListener { showShareAppDialog() }
+        }
+        header.addView(shareButton)
         root.addView(header)
 
         val previewFrame = FrameLayout(this).apply {
@@ -288,6 +305,47 @@ class MainActivity : AppCompatActivity() {
         root.addView(controls)
         setContentView(root)
         setupGestures()
+    }
+
+    private fun showShareAppDialog() {
+        val downloadUrl = "https://github.com/rubenseglop/lupaApp/releases/latest/download/lupaApp-latest.apk"
+        try {
+            val hints = mapOf(EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M, EncodeHintType.MARGIN to 1)
+            val matrix = MultiFormatWriter().encode(downloadUrl, BarcodeFormat.QR_CODE, 720, 720, hints)
+            val bitmap = android.graphics.Bitmap.createBitmap(matrix.width, matrix.height, android.graphics.Bitmap.Config.ARGB_8888)
+            val pixels = IntArray(matrix.width * matrix.height) { index ->
+                if (matrix.get(index % matrix.width, index / matrix.width)) 0xFF000000.toInt() else 0xFFFFFFFF.toInt()
+            }
+            bitmap.setPixels(pixels, 0, matrix.width, 0, 0, matrix.width, matrix.height)
+            val content = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(dp(20), dp(12), dp(20), dp(8))
+                addView(ImageView(this@MainActivity).apply {
+                    setImageBitmap(bitmap)
+                    contentDescription = "Código QR para descargar Lupa"
+                }, LinearLayout.LayoutParams(dp(230), dp(230)))
+                addView(TextView(this@MainActivity).apply {
+                    text = "Escanea el código para descargar la última versión estable de Lupa."
+                    textSize = 14f
+                    setPadding(0, dp(12), 0, 0)
+                })
+            }
+            AlertDialog.Builder(this)
+                .setTitle("Compartir Lupa")
+                .setView(content)
+                .setPositiveButton("Compartir enlace") { _, _ ->
+                    val intent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, downloadUrl)
+                    }
+                    startActivity(Intent.createChooser(intent, "Compartir Lupa"))
+                }
+                .setNegativeButton("Cerrar", null)
+                .show()
+        } catch (_: Exception) {
+            showMessage("No se pudo generar el código QR.")
+        }
     }
 
     private fun setupGestures() {
