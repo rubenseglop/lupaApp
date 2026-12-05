@@ -26,7 +26,6 @@ import android.os.Looper
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
-import android.widget.ImageView
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.MultiFormatWriter
